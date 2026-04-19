@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GPS Spoofing Detection Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 { color: #38bdf8; font-size: 24px; text-align: center; }
+    h2 { color: #94a3b8; font-size: 16px; font-weight: normal; text-align: center; margin-bottom: 30px; }
+
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 30px 40px;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 20px;
+      border: 2px solid #334155;
+    }
+
+    .label {
+      font-size: 13px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .value {
+      font-size: 22px;
+      font-weight: bold;
+      color: #f1f5f9;
+      margin-bottom: 16px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .safe   { background: #166534; color: #86efac; }
+    .danger { background: #7f1d1d; color: #fca5a5; animation: blink 1s infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.5; }
+    }
+
+    button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 14px 40px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      max-width: 500px;
+      transition: background 0.2s;
+    }
+    button:hover { background: #2563eb; }
+
+    .log {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px;
+      width: 100%;
+      max-width: 500px;
+      font-size: 13px;
+      color: #94a3b8;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .log p { margin: 4px 0; }
+    .log .ok   { color: #4ade80; }
+    .log .warn { color: #fb923c; }
+    .log .err  { color: #f87171; }
+
+    iframe { display:none; }
+  </style>
+</head>
+<body>
+
+  <h1>🛰️ GPS Spoofing Detection System</h1>
+  <h2>Information Security Project — Live Demo</h2>
+
+  <div class="card">
+    <div class="label">📍 Current Location (Lat, Long)</div>
+    <div class="value" id="coords">Waiting for GPS...</div>
+
+    <div class="label">🏙️ Detected City</div>
+    <div class="value" id="city">—</div>
+
+    <div class="label">🔍 System Status</div>
+    <div id="statusBox">
+      <span class="status safe" id="statusBadge">⏳ Scanning...</span>
+    </div>
+  </div>
+
+  <button onclick="getLocation()">🔄 Detect My GPS Location</button>
+
+  <div class="log" id="logBox">
+    <p class="ok">[System] GPS Spoofing Detection System Started...</p>
+  </div>
+
+  <script>
+    // Real location — Lahore
+    const REAL_LAT = 31.5204;
+    const REAL_LON = 74.3587;
+    const MAX_DISTANCE_KM = 50;
+
+    function addLog(msg, type = 'ok') {
+      const log = document.getElementById('logBox');
+      const p = document.createElement('p');
+      p.className = type;
+      const time = new Date().toLocaleTimeString();
+      p.textContent = `[${time}] ${msg}`;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 +
+                Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+                Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function getCity(lat, lon) {
+      const dist = getDistance(REAL_LAT, REAL_LON, lat, lon);
+      if (dist < 50)   return "🇵🇰 Lahore, Pakistan";
+      if (Math.abs(lat - 40.7128) < 1 && Math.abs(lon - (-74.0060)) < 1) return "🇺🇸 New York, USA";
+      if (Math.abs(lat - 51.5074) < 1) return "🇬🇧 London, UK";
+      if (Math.abs(lat - 52.5200) < 1) return "🇩🇪 Berlin, Germany";
+      if (Math.abs(lat - 35.6762) < 1) return "🇯🇵 Tokyo, Japan";
+      return "🌍 Unknown Location";
+    }
+
+    function getLocation() {
+      addLog("Requesting GPS signal from browser...", "ok");
+      document.getElementById('coords').textContent = "Detecting...";
+      document.getElementById('statusBadge').textContent = "⏳ Scanning...";
+      document.getElementById('statusBadge').className = "status safe";
+
+      if (!navigator.geolocation) {
+        addLog("Geolocation not supported!", "err");
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lon = pos.coords.longitude.toFixed(5);
+          const dist = getDistance(REAL_LAT, REAL_LON, parseFloat(lat), parseFloat(lon));
+          const city = getCity(parseFloat(lat), parseFloat(lon));
+
+          document.getElementById('coords').textContent = `${lat}, ${lon}`;
+          document.getElementById('city').textContent = city;
+
+          addLog(`GPS Signal Received → Lat: ${lat}, Lon: ${lon}`, "ok");
+          addLog(`Distance from Lahore: ${dist.toFixed(1)} KM`, "warn");
+
+          if (dist > MAX_DISTANCE_KM) {
+            document.getElementById('statusBadge').textContent = "🚨 SPOOFING DETECTED!";
+            document.getElementById('statusBadge').className = "status danger";
+            addLog(`ALERT! Location jumped ${dist.toFixed(0)} KM — GPS SPOOFING DETECTED! Signal Blocked!`, "err");
+          } else {
+            document.getElementById('statusBadge').textContent = "✅ Location is Real & Safe";
+            document.getElementById('statusBadge').className = "status safe";
+            addLog("Location verified. No spoofing detected.", "ok");
+          }
+        },
+        function(err) {
+          addLog("Location access denied. Please allow location!", "err");
+        }
+      );
+    }
+
+    // Auto start
+    window.onload = () => setTimeout(getLocation, 500);
+  </script>
+</body>
+</html>
